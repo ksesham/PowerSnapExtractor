@@ -13,12 +13,12 @@ if (string.IsNullOrEmpty(sleepStudyJson))
     return 1;
 }
 
-// Step 2: Parse and dump all PowerSnapData entries
+// Step 2: Parse and collect all PowerSnapData entries
 using var doc = JsonDocument.Parse(sleepStudyJson);
 var root = doc.RootElement;
 var writeOptions = new JsonSerializerOptions { WriteIndented = true };
 
-int eventIndex = 0;
+var events = new List<JsonElement>();
 
 if (root.TryGetProperty("ScenarioInstances", out var scenarios) && scenarios.ValueKind == JsonValueKind.Array)
 {
@@ -28,15 +28,19 @@ if (root.TryGetProperty("ScenarioInstances", out var scenarios) && scenarios.Val
         {
             foreach (var powerSnapEvent in powerSnapData.EnumerateArray())
             {
-                eventIndex++;
-                Console.WriteLine($"\n═══ PowerSnap Event #{eventIndex} ═══");
-                Console.WriteLine(JsonSerializer.Serialize(powerSnapEvent, writeOptions));
+                events.Add(powerSnapEvent.Clone());
             }
         }
     }
 }
 
-Console.WriteLine($"\nTotal PowerSnap events: {eventIndex}");
+// Step 3: Write all events to powersnap-events.json
+string outputPath = "powersnap-events.json";
+string json = JsonSerializer.Serialize(events, writeOptions);
+File.WriteAllText(outputPath, json);
+
+Console.WriteLine($"Total PowerSnap events: {events.Count}");
+Console.WriteLine($"Output written to: {Path.GetFullPath(outputPath)}");
 return 0;
 
 // ─── Helper methods ───
